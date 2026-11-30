@@ -1,0 +1,9 @@
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+httpx==0.28.1
+pyjwt[crypto]==2.10.1
+# SAP HANA (عند DATA_SOURCE=hana)
+hdbcli==2.22.32
+# للاختبارات
+pytest==8.3.4
+python-dotenv==1.0.1

@@ -1,0 +1,60 @@
+{
+  "version": "1.0",
+  "reporting_period": {"code": "2026-10", "label": "أكتوبر 2026", "from": "2026-10-01", "to": "2026-10-31"},
+  "grain": {
+    "decision": "قرار جهة القيد الأخير على بيان لإدارة واحدة (صف واحد لكل بيان × إدارة)",
+    "declaration": "البيان الجمركي الفريد؛ قد يُسند لأكثر من جهة أو إدارة، لذلك عدد القرارات ≥ عدد البيانات"
+  },
+  "measures": {
+    "declarations": {"label": "البيانات الفريدة", "formula": "COUNT(DISTINCT declaration_id)", "unit": "بيان", "official": true},
+    "decisions": {"label": "قرارات الجهات", "formula": "COUNT(*)", "unit": "قرار", "official": true},
+    "mean_time": {"label": "متوسط زمن الإنجاز", "formula": "SUM(entity_minutes) / COUNT(*)", "unit": "دقيقة → ساعة:دقيقة", "official": true,
+                  "override_when_unfiltered": "official.ent / official.dep (Power BI)"},
+    "median_time": {"label": "وسيط زمن الإنجاز", "formula": "MEDIAN(TRUNC(entity_minutes))؛ للعدد الزوجي متوسط القيمتين الوسطيين", "unit": "دقيقة", "official": true,
+                    "override_when_unfiltered": "official.median العام و official.ent/dep للجهات والإدارات"},
+    "inspection_time": {"label": "متوسط زمن المعاينة", "formula": "SUM(inspection_minutes) / SUM(inspection_records)", "unit": "دقيقة", "official": true,
+                        "note": "عند غياب سجل المعاين يُحتسب زمن الجهة كاملاً معاينةً (احتساب النظام)"},
+    "acceptance_rate": {"label": "نسبة القبول", "formula": "COUNT(decision='مقبول') / COUNT(*)", "unit": "%", "official": true},
+    "over_24h_rate": {"label": "تجاوز 24 ساعة", "formula": "COUNT(entity_minutes > 1440) / COUNT(*)", "unit": "%", "official": true},
+    "daily_rate": {"label": "المعدل اليومي", "formula": "declarations / days_in_period", "unit": "بيان/يوم", "official": true},
+    "time_share": {"label": "نصيب الزمن", "formula": "SUM(entity_minutes in group) / SUM(entity_minutes)", "unit": "%", "official": false, "analytical": true},
+    "decision_share": {"label": "نصيب القرارات (الوزن)", "formula": "COUNT(group) / COUNT(*)", "unit": "%", "analytical": true},
+    "burden": {"label": "الثقل", "formula": "time_share / decision_share", "unit": "×", "analytical": true},
+    "contribution": {"label": "المساهمة في المتوسط", "formula": "SUM(entity_minutes in group) / COUNT(*) (مجموع المساهمات = المتوسط العام)", "unit": "دقيقة", "analytical": true},
+    "out_of_jurisdiction_rate": {"label": "عدم الاختصاص", "formula": "COUNT(decision='عدم اختصاص') / COUNT(group)", "unit": "%", "analytical": true}
+  },
+  "dimensions": {
+    "entity": {"label": "الجهة الحكومية", "source": "department → entity mapping"},
+    "department": {"label": "الإدارة"},
+    "port": {"label": "المنفذ الجمركي"},
+    "shipping_mode": {"label": "نمط الشحن", "source": "port → mode mapping"},
+    "trade_channel": {"label": "تجاري / بريد سريع"},
+    "declaration_type": {"label": "نوع البيان"},
+    "decision": {"label": "قرار الجهة", "values": ["مقبول", "عدم اختصاص", "موافقة جزئية", "رفض مع إعادة تصدير", "رفض مع إتلاف"]},
+    "assignment_day": {"label": "يوم أول تعيين", "note": "0 = بعد نهاية الفترة"}
+  },
+  "unavailable_dimensions": ["hs_code", "commodity_category", "working_hours", "reassignment_history", "stage_timestamps"],
+  "terminology": {
+    "OGA": "الجهات الحكومية الأخرى (جهات القيد)",
+    "decision_vs_declaration": "البيان الواحد قد يُسند لأكثر من جهة؛ لا تُجمع بيانات الجهات للحصول على إجمالي البيانات"
+  },
+  "lineage": [
+    "Oracle Al Nadeeb (المصدر التشغيلي)",
+    "SAP Data Services (الاستخراج والتحويل)",
+    "SAP HANA GDC_STAGING (نسخة خام)",
+    "SAP HANA GDC_PRO (نموذج مُنقّى ومعتمد)",
+    "SAP HANA GDC_ANALYTICS (طرق عرض تحليلية معتمدة: CV_OGA_DECISIONS، CV_OGA_OFFICIAL_SUMMARY)",
+    "Semantic & KPI API (هذا الخادم)",
+    "اللوحات التنفيذية، بوابة الهاتف، طبقة الذكاء"
+  ],
+  "data_quality_rules": [
+    {"id": "DQ01", "rule": "entity_minutes >= 0", "severity": "error"},
+    {"id": "DQ02", "rule": "decision ∈ القيم المعتمدة", "severity": "error"},
+    {"id": "DQ03", "rule": "department ∈ جدول ربط الإدارات بالجهات", "severity": "error"},
+    {"id": "DQ04", "rule": "inspection_records >= 0", "severity": "error"},
+    {"id": "DQ05", "rule": "تطابق إجمالي القرارات مع ملخص Power BI ضمن ±0.1%", "severity": "warning"},
+    {"id": "DQ06", "rule": "رصد الفروق بين المتوسطات الرسمية والمحسوبة وتوثيقها", "severity": "info"}
+  ],
+  "official_source_note": "عند عدم وجود فلاتر تُعرض القيم الرسمية من ملخص Power BI (الوسيط العام، ومتوسطات ووسيط ومعاينة الجهات والإدارات). عند التصفية تُحسب من بيانات القرارات.",
+  "thresholds_note": "حدود الرصد ومصفوفة الأولويات مراجع تحليلية وليست مستهدفات حكومية معتمدة"
+}
