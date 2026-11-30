@@ -1,0 +1,14 @@
+services:
+  api:
+    build: ../backend
+    env_file: ../backend/.env
+    volumes:
+      - ../../site:/srv/oga/site:ro
+      - oga-var:/srv/oga/var
+    ports: ["127.0.0.1:8080:8080"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+  # oauth2-proxy أو بوابة الدخول الموحّد المعتمدة لدى الجهة تُضاف هنا وفق إعدادات مزوّد الهوية
+volumes:
+  oga-var: {}
