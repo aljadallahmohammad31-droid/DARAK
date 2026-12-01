@@ -11,6 +11,8 @@ except ImportError:
     pass
 from dataclasses import dataclass, field
 
+_ROOT_DIR = Path(__file__).resolve().parents[2]
+
 
 def _b(name: str, default: bool = False) -> bool:
     return os.getenv(name, str(default)).strip().lower() in {"1", "true", "yes", "on"}
@@ -21,8 +23,8 @@ class Settings:
     env: str = field(default_factory=lambda: os.getenv("APP_ENV", "production"))
     # مصدر البيانات: file (ملف نموذج البيانات المعتمد) أو hana (SAP HANA للقراءة فقط)
     data_source: str = field(default_factory=lambda: os.getenv("DATA_SOURCE", "file"))
-    data_file: str = field(default_factory=lambda: os.getenv("DATA_FILE", "../../site/data/oga-2026-10.js"))
-    semantic_file: str = field(default_factory=lambda: os.getenv("SEMANTIC_FILE", "semantic/semantic_layer.json"))
+    data_file: str = field(default_factory=lambda: os.getenv("DATA_FILE", str(_ROOT_DIR / "site/data/oga-2026-10.js")))
+    semantic_file: str = field(default_factory=lambda: os.getenv("SEMANTIC_FILE", str(_ROOT_DIR / "backend/semantic/semantic_layer.json")))
     hana_host: str = field(default_factory=lambda: os.getenv("HANA_HOST", ""))
     hana_port: int = field(default_factory=lambda: int(os.getenv("HANA_PORT", "30015")))
     hana_user: str = field(default_factory=lambda: os.getenv("HANA_USER", ""))
@@ -50,20 +52,21 @@ class Settings:
     ai_timeout: float = field(default_factory=lambda: float(os.getenv("AI_TIMEOUT_SECONDS", "20")))
     ai_max_question_chars: int = field(default_factory=lambda: int(os.getenv("AI_MAX_QUESTION_CHARS", "600")))
     # التخزين والتدقيق والاحتفاظ
-    db_path: str = field(default_factory=lambda: os.getenv("APP_DB_PATH", "data/app.sqlite3"))
+    db_path: str = field(default_factory=lambda: os.getenv("APP_DB_PATH", str(_ROOT_DIR / "backend/data/app.sqlite3")))
     audit_retention_days: int = field(default_factory=lambda: int(os.getenv("AUDIT_RETENTION_DAYS", "365")))
     ai_log_retention_days: int = field(default_factory=lambda: int(os.getenv("AI_LOG_RETENTION_DAYS", "90")))
     store_ai_question_text: bool = field(default_factory=lambda: _b("AI_STORE_QUESTION_TEXT", False))
 
     gemini_api_key: str = field(
-    default_factory=lambda: os.getenv("GEMINI_API_KEY", "")
+        default_factory=lambda: os.getenv("GEMINI_API_KEY", "")
     )
 
     gemini_model: str = field(
         default_factory=lambda: os.getenv(
-            "GEMINI_MODEL", "gemini-3.8-flash"
+            "GEMINI_MODEL", "gemini-2.5-flash"
         )
     )
-    
+
+
 def get_settings() -> Settings:
     return Settings()
